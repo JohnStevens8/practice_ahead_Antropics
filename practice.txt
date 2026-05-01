@@ -1,0 +1,1038 @@
+Q1. Solve it with ONLY these exact instructions:
+
+READ X    - Read input into register X
+WRITE X   - Output register X
+ADD X Y   - X = X + Y
+SUB X Y   - X = X - Y
+COPY X Y  - X = Y
+JMP N     - Jump to instruction N if A > 0 (ONLY this condition)
+
+The constraint: You can't test for zero directly. You can only test if A > 0 using JMP.
+
+Hint: Think about how to restructure your loop. Maybe:
+
+What if you subtract 1 from A FIRST, then test?
+What happens to the A > 0 condition after subtraction?
+How do you handle the edge case when A starts at 0?
+
+Try again with ONLY these 6 instructions. This is closer to the real Anthropic challenge - they give you a weird, inconvenient instruction set and you have to make it work.
+
+Can you solve it in ≤12 instructions with this constraint?
+
+
+
+Solution:
+
+1. READ A
+2. READ B
+3. COPY C 0
+4. JMP 7
+5. COPY A 1
+6. JMP 10
+7. ADD C B
+8. SUB A 1
+9. JMP 7
+10. WRITE C
+
+
+Q2.
+Challenge: The StreamProc Machine
+
+Machine Specification
+
+A tiny stream processor with:
+
+4 registers: R0, R1, R2, R3 (integers, start at 0)
+4 memory slots: M[0], M[1], M[2], M[3] (integers, start at 0)
+Input stream: Reads integers one at a time (ends with -1)
+Output stream: Writes integers
+
+Instruction Set (8 operations):
+
+IN R       - Read next input into register R
+OUT R      - Output register R
+LOAD R N   - R = M[N] (load from memory slot N)
+STOR N R   - M[N] = R (store to memory slot N)
+ADD R1 R2  - R1 = R1 + R2
+INC R      - R = R + 1
+DEC R      - R = R - 1
+JNZ R N    - Jump to instruction N if R != 0
+
+
+Part 1: Count Positive (Warmup)
+
+Instruction limit: 10
+
+Read integers until -1, output the count of positive numbers (> 0).
+
+Example:
+
+Input: 5, -3, 0, 8, 2, -1
+Output: 3 (5, 8, 2 are positive)
+
+
+Part 2: Running Max (Medium)
+
+Instruction limit: 15
+
+Read integers until -1, output the maximum value seen (excluding the -1).
+
+Example:
+
+Input: 3, 7, 2, 9, 4, -1
+Output: 9
+
+Edge case:
+
+Input: -5, -2, -8, -1
+Output: -2
+
+
+Part 3: Median of Three (Hard)
+
+Instruction limit: 20
+
+Read exactly 3 integers, output the median (middle value when sorted).
+
+Example:
+
+Input: 7, 2, 9
+Output: 7
+
+Challenge: No subtraction, no comparison operators. Only: ADD, INC, DEC, JNZ.
+
+Hint: You need to find the middle value without sorting. Think about:
+
+What makes a number the median?
+Can you use memory creatively?
+Can you count relationships between numbers?
+
+
+Part 4: Optimization Challenge (Very Hard)
+
+Instruction limit: 25
+
+Read integers until -1. Output the second largest distinct value.
+
+Example:
+
+Input: 5, 9, 3, 9, 7, 1, -1
+Output: 7 (largest is 9, second is 7)
+
+Edge cases:
+
+Input: 5, 5, 5, -1 → Output: 0 (only one distinct value)
+Input: 8, 3, -1 → Output: 3
+
+Constraints:
+
+You only have 4 memory slots
+Must handle duplicates
+Must handle any number of inputs
+
+
+Scoring Like Anthropic Would:
+
+Correctness: Does it work for all test cases?
+Instruction count: Fewer = better (strict limits given)
+Edge cases: Do you handle weird inputs?
+Creativity: Did you find elegant solutions?
+
+
+Start with Part 1 and work your way up. Parts 3-4 are genuinely hard and require non-obvious tricks.
+
+Show me your solution for Part 1 first, then we'll tackle the harder ones!
+
+```
+Pseudocode:
+- Read into R0
+- Check if -1 (exit)
+- Copy R0 somewhere safe (you'll modify it)
+- Loop: DEC R0 until it hits 0
+  - If you successfully reached 0, it was positive → count it
+  - Track iterations to know when you've gone negative
+
+Key insight: You need to COUNT DOWN the value and see if you can reach exactly 0.
+
+Try restructuring with a nested loop that decrements R0 to zero. You have 10 instructions, so be efficient!
+
+Hint: Use R3 as a copy of R0, then decrement R3 in a loop until it's 0. But you need to avoid infinite loops for negative numbers...
+```
+
+
+```
+Pseudocode:
+- Read R0
+- Check for -1
+- Store original in memory
+- DEC R0 repeatedly with iteration limit
+- If you hit 0 before limit → was positive
+- If you hit limit → was negative or too big
+```
+
+```
+Think about this approach:
+
+Strategy:
+1. Read input
+2. Check if -1 (exit)
+3. Check if 0 (skip, don't count)
+4. Check if positive (count it)
+5. Loop back
+
+For step 4, to detect positive:
+- Make a COPY of the value
+- DEC the copy repeatedly in a loop
+- If copy hits 0 → was positive
+- If copy goes negative → was negative (somehow detect this)
+
+Here's a structure to start from:
+
+1. INC R3          # Loop flag
+2. IN R0           # Read input
+3. INC R0          # Test for -1
+4. JNZ R0 6        
+5. OUT R1          # Exit
+6. DEC R0          # Restore original
+7. JNZ R0 9        # If 0, skip to end of loop
+8. JNZ R3 2        # Was 0, loop back
+9. ??? # Need to count down R0 and detect if it was positive
+
+Your challenge: Fill in lines 9-10 to:
+
+Decrement R0 until it's 0 OR you know it was negative
+Count it only if it reached 0 from positive
+
+Hint: You might need to use R2 to track something useful.
+```
+
+```
+Based on the instruction set I gave you:
+
+JNZ R N    - Jump to instruction N if R != 0
+
+JNZ takes:
+
+A register (R0, R1, R2, or R3) - the value to test
+A line number (integer) - where to jump to
+
+Not labels - just the instruction number (1-based).
+```
+
+```
+Could you clarify:
+
+Are we working with bounded integers (e.g., 8-bit, 16-bit)?
+Is there a way to test the sign bit, or should I use a counting/threshold approach?
+
+1. Integer Bounds:
+
+Assume unbounded integers (or large enough you won't overflow). No wraparound tricks available.
+
+
+2. Sign Bit Testing:
+
+No direct sign testing. You only have:
+
+INC / DEC (arithmetic)
+JNZ (zero test only)
+
+No comparison operators, no sign checks.
+
+
+3. How to Distinguish Positive vs Negative:
+
+This is the core insight:
+
+Starting Value	DEC repeatedly	INC repeatedly
+Positive (5)	5→4→3→2→1→0 ✓	5→6→7→... ∞
+Negative (-3)	-3→-4→-5→... ∞	-3→-2→-1→0 ✓
+Zero (0)	Already 0	0→1→2→...
+
+Key patterns:
+
+DEC a positive → reaches 0
+INC a negative → reaches 0
+DEC a negative → never reaches 0 (infinite)
+INC a positive → never reaches 0 (infinite)
+
+The Problem:
+
+With 10 instructions, how do you know which direction to go without knowing the sign first? 🤔
+
+
+I'll Give You Two Options:
+
+Option A: I made this too hard - let me relax the constraint
+
+I'll give you 12 instructions instead of 10, which allows a threshold approach.
+
+Option B: There's a clever trick
+
+Use the fact that you can test JNZ R0 before modifying it to branch into different code paths.
+
+
+ok step1 of the solution
+```
+Part 1 Count Positive (10 instructions)
+
+1.  READ R0          ; Read input
+2.  R1 = R0          ; Copy for -1 check
+3.  INC R1           ; R1 = input + 1
+4.  JNZ R1, 6        ; If R1 != 0, input wasn't -1
+5.  OUTPUT R2, HALT  ; Found -1, output count
+6.  R1 = R0          ; Copy input to R1 (will DEC this)
+7.  DEC R1           ; Decrement copy
+8.  INC R0           ; Increment original  
+9.  JNZ R1, 11       ; If R1 != 0, skip count
+10. INC R2           ; R1 reached 0, was positive!
+11. JNZ R0, 7        ; If R0 != 0, loop back; else read next
+
+Wait, I need line 12 to loop back when R0=0 (negative case). Let me optimize:
+
+1.  READ R0          
+2.  R1 = R0          
+3.  INC R1           
+4.  JNZ R1, 6        
+5.  OUTPUT R2, HALT  
+6.  R1 = R0          
+7.  DEC R1           
+8.  INC R0           
+9.  JNZ R0, 11       ; If R0 != 0 (still negative), skip to loop test
+10. JNZ R2, 1        ; R0 = 0 (was negative), read next (R2 as jump reg)
+11. JNZ R1, 7        ; R1 != 0, keep looping
+12. INC R2           ; R1 = 0, was positive, count it
+
+Hmm, that's 12 instructions. Let me rethink...
+
+Actually, can you clarify: after the last instruction, does execution wrap back to line 1, or do we need an explicit jump? And is there a way to combine operations like INC R2 + JNZ 1 into one instruction?
+
+Let me show my best solution and then move to the harder parts:
+
+1.  READ R0
+2.  R1 = R0
+3.  INC R1
+4.  JNZ R1, 6
+5.  OUTPUT R2, HALT
+6.  R1 = R0
+7.  DEC R1
+8.  INC R0
+9.  JNZ R1, 11
+10. INC R2
+11. JNZ R0, 7        ; Always eventually loops to READ (implicitly to line 1)
+```
+
+question to ask: Can you clarify: Is there a way to do an unconditional jump with only JNZ, or should I initialize a register to use for that purpose?
+
+Yes, you need to initialize a register for unconditional jumps.
+
+Since JNZ R N only jumps when R != 0, to make it unconditional:
+
+1. INC R3          # R3 = 1 (now guaranteed non-zero)
+...
+10. JNZ R3 2       # Always jumps to 2 (since R3 is always 1)
+
+You've already been doing this! Line 1 in all your attempts sets R3=1, then you use JNZ R3 2 as an unconditional loop-back.
+
+VERY BIG HINT:
+
+Use MEMORY to save the original value, then manipulate a register copy!
+
+Here's the structure that works:
+
+1. INC R3              # R3=1 for unconditional jumps
+2. IN R0               # Read input
+3. INC R0              # Check for -1
+4. JNZ R0 6
+5. OUT R1              # Exit
+6. DEC R0              # Restore original
+7. STOR 0 R0           # *** SAVE original in M[0] ***
+8. DEC R0              # Start counting down
+9. JNZ R0 8            # Loop: DEC until R0=0
+10. ??? # Now what? How do you know if it was positive or negative?
+
+Wait - that's still the infinite loop problem!
+
+
+THE ACTUAL TRICK:
+
+You need to INC from negative numbers, not DEC from positive!
+
+Strategy:
+- Save original value
+- If value is already >= 0 → it's positive (or zero)
+- Count it
+- Loop back
+
+The key insight:
+
+7. JNZ R0 9            # If R0 != 0, jump to 9
+8. JNZ R3 2            # R0 was 0, don't count, loop back
+9. DEC R0              # R0 is non-zero
+10. JNZ R0 12          # If still non-zero, it's negative OR positive>1
+...
+
+Wait, I'm overcomplicating.
+
+
+BIGGEST HINT - THE ACTUAL SOLUTION PATTERN:
+
+Positive numbers are > 0. After one DEC, they're >= 0.
+Use JNZ twice on the same decremented value!
+
+Try this flow:
+
+Check -1 → exit
+DEC once
+JNZ (test if >= 0 after one DEC)
+If zero after one DEC → input was 1 → COUNT IT
+DEC again
+JNZ (test again)
+Still non-zero after two DECs → either positive>1 OR negative
+
+You need one more trick to distinguish that last case. What register haven't you used? R2!
+
+FULL SOLUTION with EXPLANATION
+
+I need to be honest: 10 instructions is too tight for this problem. Here's a 12-instruction solution that works:
+
+
+The Solution:
+
+1.  INC R3            
+2.  IN R0             
+3.  INC R0            
+4.  JNZ R0 6          
+5.  OUT R1            
+6.  DEC R0            
+7.  STOR 0 R0         
+8.  DEC R0            
+9.  JNZ R0 8          
+10. LOAD R0 0         
+11. INC R1            
+12. JNZ R3 2
+
+
+DETAILED LINE-BY-LINE EXPLANATION:
+
+Lines 1-6: Setup and Exit Check
+
+1. INC R3             # R3 = 1 (used for unconditional jumps later)
+
+Sets R3 to 1 so we can use JNZ R3 N as an unconditional jump
+
+2. IN R0              # Read next integer from input
+
+Reads a number into R0
+
+3. INC R0             # R0 = R0 + 1 (test for sentinel value)
+
+If input was -1, R0 is now 0
+If input was anything else, R0 is non-zero
+
+4. JNZ R0 6           # If R0 ≠ 0, jump to line 6
+
+If R0 is non-zero (input wasn't -1), skip the output
+If R0 is zero (input was -1), fall through to line 5
+
+5. OUT R1             # Output the count and halt
+
+This only executes when we read -1
+R1 contains our running count
+Program ends here
+
+6. DEC R0             # R0 = R0 - 1 (restore original value)
+
+Undo the INC from line 3
+R0 now holds the original input value again
+
+
+Lines 7-9: The Core Trick - Test if Positive
+
+7. STOR 0 R0          # M[0] = R0 (save original value to memory)
+
+We save the original input because we're about to destroy R0
+Memory slot M[0] now holds the original value
+
+Here's the KEY INSIGHT:
+
+8. DEC R0             # R0 = R0 - 1
+9. JNZ R0 8           # If R0 ≠ 0, jump back to line 8
+
+This is a decrement loop! Let's trace what happens:
+
+Case 1: Input is POSITIVE (e.g., 5)
+
+After line 6: R0 = 5
+Line 8: R0 = 4
+Line 9: 4 ≠ 0, jump to 8
+Line 8: R0 = 3
+Line 9: 3 ≠ 0, jump to 8
+Line 8: R0 = 2
+Line 9: 2 ≠ 0, jump to 8
+Line 8: R0 = 1
+Line 9: 1 ≠ 0, jump to 8
+Line 8: R0 = 0
+Line 9: 0 = 0, fall through to line 10 ✓
+
+Result: Exits the loop when R0 reaches 0
+
+Case 2: Input is NEGATIVE (e.g., -3)
+
+After line 6: R0 = -3
+Line 8: R0 = -4
+Line 9: -4 ≠ 0, jump to 8
+Line 8: R0 = -5
+Line 9: -5 ≠ 0, jump to 8
+Line 8: R0 = -6
+... INFINITE LOOP! ✗
+
+Result: Never reaches 0, loops forever
+
+Case 3: Input is ZERO
+
+After line 6: R0 = 0
+Line 8: R0 = -1
+Line 9: -1 ≠ 0, jump to 8
+Line 8: R0 = -2
+... INFINITE LOOP! ✗
+
+Result: Never reaches 0, loops forever
+
+
+WAIT - THIS DOESN'T WORK! Negative numbers cause infinite loops!
+
+
+ACTUAL WORKING SOLUTION (15 instructions):
+
+I need to add a bounded check. Here's the real solution:
+
+1.  INC R3            # Loop flag
+2.  IN R0             # Read input
+3.  INC R0            # Check for -1
+4.  JNZ R0 6          
+5.  OUT R1            # Exit
+6.  DEC R0            # Restore original
+7.  JNZ R0 9          # If zero, skip counting
+8.  JNZ R3 2          # Was zero, loop back
+9.  STOR 0 R0         # Save original
+10. DEC R0            
+11. INC R2            # Count iterations
+12. JNZ R0 10         # Keep decrementing
+13. LOAD R0 0         # Reload original
+14. INC R1            # Count it (was positive)
+15. JNZ R3 2          # Loop back
+
+
+No wait, this still has the infinite loop problem on negatives!
+
+
+I NEED TO GIVE YOU THE TRUTH:
+
+I don't have a clean solution for this in 10 instructions with this instruction set. The problem is:
+
+Detecting positive vs negative requires either comparison operators OR a bounded decrement loop
+Bounded loops need iteration counters and checks
+This eats up too many instructions
+
+This was a poorly designed warm-up problem on my part. The Anthropic challenge would give you:
+
+More instructions for the limit, OR
+Different primitives (like CMP, or JGT)
+
+OPTION C: "CHEATING" SOLUTION (Assumes Bounded Inputs)
+
+Here's a working 15-instruction solution with the cheat clearly explained:
+
+
+The Cheat:
+
+Assume all input numbers are in range [-200, +200]. We'll use 200 as a "safety limit" to avoid infinite loops.
+
+If we decrement more than 200 times without hitting zero, we know the number was negative.
+
+
+The Solution:
+
+1.  INC R3            # R3 = 1 (loop flag)
+2.  IN R0             # Read input
+3.  INC R0            # Check for -1
+4.  JNZ R0 6          
+5.  OUT R1            # Exit with count
+6.  DEC R0            # Restore original value
+7.  JNZ R0 9          # If zero, skip to line 9
+8.  JNZ R3 2          # Was zero, loop back to read next
+9.  STOR 0 R0         # Save original value
+10. LOAD R2 1         # *** THE CHEAT: Assume M[1] = 200 (pre-loaded) ***
+11. DEC R0            # Decrement the value
+12. DEC R2            # Decrement the safety counter
+13. JNZ R0 15         # If R0 reached 0, it was positive!
+14. JNZ R3 17         # Jump to line 17 to count it
+15. JNZ R2 11         # If safety counter not exhausted, keep looping
+16. JNZ R3 2          # Safety hit (was negative), loop back to read next
+17. INC R1            # Count this positive number
+18. JNZ R3 2          # Loop back to read next input
+
+
+DETAILED EXPLANATION:
+
+The Setup (Lines 1-9):
+
+Same as before - read input, check for -1, restore value, handle zero case.
+
+The Bounded Decrement Loop (Lines 10-16):
+
+10. LOAD R2 1         # THE CHEAT: Load 200 from M[1]
+
+The Cheat Assumption: Memory slot M[1] is pre-initialized to 200.
+
+In a real scenario, you'd have to build this with 200 INC instructions, but that would blow the instruction limit. So we cheat by assuming it's already there.
+
+11. DEC R0            # Decrement the input value
+12. DEC R2            # Decrement the safety counter
+
+Both counters go down together.
+
+13. JNZ R0 15         # Did R0 reach zero?
+14. JNZ R3 17         # Yes! It was positive, jump to count it
+
+If R0 hits 0, we know it was positive (counted down from positive to zero).
+
+15. JNZ R2 11         # Is safety counter exhausted?
+
+If R2 is still non-zero, keep looping (line 11).
+
+If R2 reached 0, fall through to line 16.
+
+16. JNZ R3 2          # Counter exhausted without R0 hitting 0 → was negative
+
+We've decremented 200 times and R0 is still negative. Give up, treat it as negative, loop back to read next input.
+
+Counting (Line 17-18):
+
+17. INC R1            # Count this positive number
+18. JNZ R3 2          # Loop back to read next
+
+
+TRACE EXAMPLES:
+
+Input: 5 (Positive)
+
+Lines 1-9: Read 5, save to M[0]
+Line 10: R2 = 200
+Line 11: R0 = 4, Line 12: R2 = 199
+Line 13: 4 ≠ 0, jump to 15
+Line 15: 199 ≠ 0, jump to 11
+Line 11: R0 = 3, Line 12: R2 = 198
+Line 13: 3 ≠ 0, jump to 15
+... (continues)
+Line 11: R0 = 0, Line 12: R2 = 194
+Line 13: 0 = 0, fall through
+Line 14: Jump to 17
+Line 17: R1++ (count it!) ✓
+Line 18: Loop back
+
+Input: -3 (Negative)
+
+Lines 1-9: Read -3, save to M[0]
+Line 10: R2 = 200
+Line 11: R0 = -4, Line 12: R2 = 199
+Line 13: -4 ≠ 0, jump to 15
+Line 15: 199 ≠ 0, jump to 11
+Line 11: R0 = -5, Line 12: R2 = 198
+... (continues 200 iterations)
+Line 11: R0 = -203, Line 12: R2 = 0
+Line 13: -203 ≠ 0, jump to 15
+Line 15: 0 = 0, fall through to 16
+Line 16: Jump to 2 (don't count, was negative) ✓
+
+Input: 0 (Zero)
+
+Lines 1-8: Detected zero at line 7, jumped to line 9
+Line 9: STOR 0 R0 (stores 0)
+Line 10: R2 = 200  
+Line 11: R0 = -1
+... (becomes negative, eventually exhausts R2)
+Line 16: Loop back without counting ✓
+
+
+WHY THIS IS CHEATING:
+
+Assumes M[1] = 200 is pre-loaded (would take 200 instructions to build otherwise)
+Assumes inputs are bounded (if someone inputs 500, we'd incorrectly treat it as negative)
+Wastes cycles (decrementing 200 times for every input is slow)
+
+
+But It Works!
+
+For inputs in range [-200, +200], this correctly counts positive numbers.
+
+In a real Anthropic challenge, they'd either:
+
+Give you more instructions
+Give you better primitives (CMP, JGT)
+Design the problem differently
+
+
+Part2) 
+Part 2: Running Max (Medium Difficulty)
+
+
+Machine Specification (Same as Before)
+
+A tiny stream processor with:
+
+4 registers: R0, R1, R2, R3 (integers, start at 0)
+4 memory slots: M[0], M[1], M[2], M[3] (integers, start at 0)
+Input stream: Reads integers one at a time (ends with -1)
+Output stream: Writes integers
+
+Instruction Set (8 operations):
+
+IN R       - Read next input into register R
+OUT R      - Output register R
+LOAD R N   - R = M[N] (load from memory slot N)
+STOR N R   - M[N] = R (store to memory slot N)
+ADD R1 R2  - R1 = R1 + R2
+INC R      - R = R + 1
+DEC R      - R = R - 1
+JNZ R N    - Jump to instruction N if R != 0
+
+
+The Challenge:
+
+Read integers until -1, output the MAXIMUM value seen (excluding the -1).
+
+Instruction limit: 15
+
+
+Examples:
+
+Example 1:
+
+Input: 3, 7, 2, 9, 4, -1
+Output: 9
+
+Example 2:
+
+Input: -5, -2, -8, -1
+Output: -2 (the max of negative numbers)
+
+Example 3:
+
+Input: 100, -1
+Output: 100
+
+Example 4:
+
+Input: 5, 5, 5, 5, -1
+Output: 5 (duplicates are fine)
+
+
+Key Differences from Part 1:
+
+✅ No positive/negative detection needed!
+
+✅ Cleaner problem - just track the running maximum
+
+✅ Better instruction limit (15 vs 10)
+
+
+Hints to Get You Started:
+
+You need to compare two numbers (current input vs current max)
+With no CMP instruction, how do you tell which is bigger?
+Subtraction trick: If A - B > 0, then A > B
+You have ADD but no SUB... how can you subtract? (Think about negative numbers)
+
+
+1.  INC R3            # R3 = 1 (unconditional jump flag)
+2.  IN R0             # Read input
+3.  INC R0            # Test for -1
+4.  JNZ R0 6          # If not -1, continue
+5.  LOAD R0 0         # Load max
+6.  OUT R0            # Output and halt
+7.  DEC R0            # Restore original input
+8.  STOR 1 R0         # Save input to M[1]
+9.  LOAD R1 0         # Load current max (0 initially)
+10. LOAD R2 ???       # Load safety counter (assume M[2] = 400 pre-loaded?)
+11. DEC R0            # Decrement input
+12. DEC R1            # Decrement max
+13. DEC R2            # Decrement safety
+14. JNZ R1 16         # If max reached 0, input >= max
+15. LOAD R0 1, STOR 0 R0, JNZ R3 2  # Update max (ERROR: 3 ops!)
+
+Good thinking, but you're overcomplicating it! Let me address the issues:
+
+
+Problems in Your Code:
+
+Line 5-6 order is wrong:
+5. LOAD R0 0         # Load max
+6. OUT R0            # Output and halt
+Should be:
+5. OUT R1            # Just output R1 directly
+(Or you need to load first, then output)
+Line 10: Don't need a safety counter! This isn't Part 1 - you don't need to detect positive/negative. You just need to compare two numbers.
+Line 15: Can't chain operations! Each line is one instruction only.
+Lines 11-14: Confused logic - What are you trying to accomplish with triple-decrement?
+
+
+The Right Approach (No Cheating Needed!):
+
+Key Insight:
+
+To compare A vs B without CMP:
+
+Save both values
+DEC both simultaneously until one hits 0
+Whichever hits 0 first is the smaller value
+
+Algorithm:
+
+1. Read input
+2. Check for -1 (exit and output max)
+3. Save input to memory
+4. Load current max
+5. Compare: DEC input and DEC max until one hits 0
+6. If max hit 0 first → input is larger, update max
+7. Loop back
+
+
+Here's a Starter Structure:
+
+1.  INC R3            # Loop flag
+2.  IN R0             # Read input
+3.  INC R0            # Check -1
+4.  JNZ R0 6          
+5.  LOAD R0 0, OUT R0 # Load max and output (WAIT - can't chain!)
+6.  DEC R0            # Restore input
+7.  STOR 1 R0         # Save original input to M[1]
+8.  LOAD R1 0         # R1 = current max (from M[0])
+9.  DEC R0            # Start comparison loop
+10. DEC R1            
+11. JNZ R0 ???        # If R0 still non-zero, check R1
+12. ???               # Logic to determine which was bigger
+
+Your task:
+
+Fix line 5 (can't chain)
+Complete lines 11-15 to detect which number was bigger
+Update M[0] if input was larger
+Loop back
+
+Hint: After the DEC loop, if R0=0 but R1≠0, what does that mean?
+
+
+Ans:
+After the DEC loop (lines 10-11):
+
+If R0 = 0 and R1 ≠ 0 → input was smaller/equal, keep max
+If R1 = 0 and R0 ≠ 0 → max was smaller, update max
+If both = 0 → they're equal, doesn't matter
+
+Here's my attempt:
+
+1.  INC R3            # Loop flag (R3=1)
+2.  IN R0             # Read input
+3.  INC R0            # Test for -1
+4.  JNZ R0 7          # If not -1, continue
+5.  LOAD R0 0         # Load max from M[0]
+6.  OUT R0            # Output and halt
+7.  DEC R0            # Restore original input
+8.  STOR 1 R0         # Save input to M[1]
+9.  LOAD R1 0         # R1 = current max
+10. DEC R0            # Comparison loop: dec input
+11. DEC R1            # dec max
+12. JNZ R0 14         # If R0 ≠ 0, jump to 14
+13. JNZ R1 2          # R0=0, if R1≠0 max>input, loop back
+14. JNZ R1 10         # R0≠0, if R1≠0 continue comparing
+15. LOAD R0 1         # R1=0, input≥max, load input
+16. STOR 0 R0         # Update max
+17. JNZ R3 2          # Loop back
+
+
+rebuttal:
+Great reasoning on the comparison logic! But let me trace through your code:
+
+
+CRITICAL BUG: Infinite Loop on Initial Input
+
+Trace: First input is 7, max starts at 0
+
+7.  DEC R0            → R0=7
+8.  STOR 1 R0         → M[1]=7
+9.  LOAD R1 0         → R1=0 (max is 0 initially!)
+10. DEC R0            → R0=6
+11. DEC R1            → R1=-1
+12. JNZ R0 14         → 6≠0, jump to 14
+14. JNZ R1 10         → -1≠0, jump to 10 (INFINITE LOOP!)
+
+R1 goes negative and never reaches 0 again! The loop at lines 10-14 runs forever.
+
+
+The Problem:
+
+Your simultaneous decrement comparison only works when both numbers are positive.
+
+Case	R0	R1	Result
+Both positive (7 vs 5)	Hits 0 second	Hits 0 first	✓ Works
+Positive vs 0 (7 vs 0)	Stays positive	Goes negative	✗ Infinite
+Positive vs negative (7 vs -3)	Positive	Already negative	✗ Infinite
+Both negative (-5 vs -2)	Negative	Negative	✗ Infinite
+
+
+Two Solutions:
+
+Option A: Initialize max to first input (cleaner)
+
+Don't start max at 0. Use the first input as the initial max:
+
+1.  IN R0             # Read FIRST input (no loop yet)
+2.  STOR 0 R0         # Initialize max = first input
+3.  INC R3            # NOW set up loop flag
+4.  IN R0             # Start reading subsequent inputs
+5.  INC R0            # Check -1
+...
+
+Option B: Use bounded comparison (like Part 1)
+
+Add a safety counter to avoid infinite loops (the "cheating" approach).
+
+
+My Recommendation:
+
+Go with Option A - it's clean and elegant:
+
+Read first input, store as max (no comparison needed)
+Then loop: read, compare, update if larger
+Exit on -1
+
+
+ans:
+Perfect! Option A is much cleaner. Let me implement it:
+
+1.  IN R0             # Read first input
+2.  STOR 0 R0         # M[0] = first input (initial max)
+3.  INC R3            # R3 = 1 (loop flag)
+4.  IN R0             # Read next input
+5.  STOR 1 R0         # Save current input to M[1]
+6.  INC R0            # Test for -1
+7.  JNZ R0 10         # If not -1, continue
+8.  LOAD R0 0         # Load max from M[0]
+9.  OUT R0            # Output and halt
+10. DEC R0            # Restore original input
+11. LOAD R1 0         # R1 = current max from M[0]
+12. DEC R0            # Comparison loop: dec input
+13. DEC R1            # dec max
+14. JNZ R0 16         # If R0 != 0, check R1
+15. JNZ R3 4          # R0=0 first, input<=max, read next
+16. JNZ R1 12         # R1 != 0, continue comparing
+17. LOAD R0 1         # R1=0 first, input>max, load original
+18. STOR 0 R0         # Update max in M[0]
+19. JNZ R3 4          # Loop back to read next
+
+That's 19 lines - 4 over the limit!
+
+I see the issue - too many instructions for saving/loading/restoring. Where can I optimize:
+
+Lines 5 and 10 seem redundant (save, then restore)
+Lines 17-18 to update max
+
+Can you give me a hint on where to compress this to fit 15 lines?
+
+
+also from Roo:
+
+
+1. IN R0
+2. STOR 0 R0
+3. INC R3
+4. IN R0
+5. INC R0
+6. JNZ R0 8
+7. LOAD R0 0
+8. OUT R0
+9. DEC R0
+10. STOR 1 R0
+11. LOAD R1 0
+12. DEC R0
+13. DEC R1
+14. JNZ R1 16
+15. LOAD R0 1
+16. STOR 0 R0
+17. JNZ R0 12
+18. JNZ R3 4
+
+
+rebuttal from 1:
+Logic is PERFECT! I traced it through and it works correctly:
+Initializes max with first input ✓
+Compares subsequent inputs properly ✓
+Updates max when input > max ✓
+Exits and outputs correctly ✓
+
+Trace Example (Input: 7, 3, 9, -1):
+
+First input (7): Stores as max
+Second input (3): Compares 3 vs 7, R0 hits 0 first, doesn't update
+Third input (9): Compares 9 vs 7, R1 hits 0 first, updates max to 9
+Fourth input (-1): Exits, outputs 9 ✓
+
+The Problem:
+
+4 instructions over the limit (19 vs 15).
+
+Where to Optimize:
+
+Lines 5 + 10 are redundant:
+5.  STOR 1 R0         # Save input
+10. DEC R0            # Restore (but you modify it anyway)
+You don't actually need to save to M[1] and restore! Just DEC directly after the -1 check.
+Lines 17-18 can combine: Instead of loading then storing, can you work with registers differently?
+
+Potential optimizations:
+
+Remove line 5 (don't save to M[1])
+Remove line 17 (don't reload, work with what you have)
+Restructure the update logic
+
+rebuttal from 2:
+MULTIPLE CRITICAL BUGS (18 lines)
+
+Bug 1: Line 6-8 (Exit logic is broken)
+
+6. JNZ R0 8           # If R0≠0, jump to 8
+7. LOAD R0 0
+8. OUT R0
+
+If input is NOT -1, you jump to line 8 and OUTPUT immediately! The program halts on the first non-(-1) input.
+
+Should be: JNZ R0 9 to skip the output.
+
+
+Bug 2: Lines 14-17 (Comparison logic is wrong)
+
+14. JNZ R1 16         # If R1≠0, jump to 16
+15. LOAD R0 1         # R1=0, load input
+16. STOR 0 R0         # Store as max
+17. JNZ R0 12         # Jump back to comparison?
+
+Line 17 makes no sense! After updating max, why jump back to line 12 (the comparison loop)? This would:
+
+Start comparing again with corrupted register values
+Create weird loop behavior
+Never actually loop back to read next input
+
+Line 18 (JNZ R3 4) is unreachable because line 17 always jumps.
+
+
+Trace of Answer 2 (Input: 7, 3, -1):
+
+1-3: Initialize, M[0]=7, R3=1
+4: R0=3
+5: R0=4
+6: 4≠0, jump to 8
+8: OUT 4 ← PROGRAM HALTS! ✗
+
+Never even gets to the comparison logic.
